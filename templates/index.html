@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stock Intelligence Daily</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Heebo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080c10;
+    --surface: #0d1117;
+    --surface2: #161b22;
+    --border: #21262d;
+    --accent: #00ff88;
+    --accent2: #00b4d8;
+    --red: #ff4757;
+    --yellow: #ffd32a;
+    --text: #e6edf3;
+    --muted: #7d8590;
+    --bullish: #00ff88;
+    --bearish: #ff4757;
+    --neutral: #ffd32a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', 'Heebo', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  /* Hebrew mode */
+  body.rtl {
+    direction: rtl;
+    font-family: 'Heebo', 'Inter', sans-serif;
+  }
+
+  body.rtl .logo { flex-direction: row-reverse; }
+  body.rtl .header-right { flex-direction: row-reverse; }
+  body.rtl .card-header { flex-direction: row-reverse; }
+  body.rtl .price-block { text-align: left; }
+  body.rtl .card-footer { flex-direction: row-reverse; }
+  body.rtl .mini-list li { flex-direction: row-reverse; }
+  body.rtl .analyst-note { border-left: none; border-right: 2px solid var(--accent2); }
+  body.rtl .top-bar { flex-direction: row-reverse; }
+  body.rtl .controls { flex-direction: row-reverse; }
+  body.rtl .modal-header { flex-direction: row-reverse; }
+  body.rtl .stock-search-input-row { flex-direction: row-reverse; }
+  body.rtl .chip-left { flex-direction: row-reverse; }
+  body.rtl select, body.rtl input { direction: rtl; text-align: right; }
+
+  /* Scanline effect */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,255,136,0.01) 2px,
+      rgba(0,255,136,0.01) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'Inter', 'Heebo', sans-serif;
+    font-weight: 800;
+    font-size: 1.1rem;
+    letter-spacing: 0.05em;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .logo-dot { width: 8px; height: 8px; background: var(--accent); border-radius: 50%; animation: pulse 2s infinite; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .date-display {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  .btn {
+    font-family: 'Inter', 'Heebo', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 0.45rem 1rem;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    letter-spacing: 0.04em;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.primary { border-color: var(--accent); color: var(--accent); }
+  .btn.primary:hover { background: var(--accent); color: var(--bg); }
+  .btn.danger { border-color: var(--red); color: var(--red); }
+
+  .btn.lang-btn {
+    font-size: 0.85rem;
+    font-weight: 700;
+    padding: 0.45rem 0.85rem;
+    border-color: var(--border);
+    color: var(--muted);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .btn.lang-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  .ticker-tape {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0.4rem 0;
+    overflow: hidden;
+    white-space: nowrap;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .ticker-tape-inner {
+    display: inline-block;
+    animation: scroll-left 30s linear infinite;
+  }
+
+  .ticker-tape-inner span { margin: 0 2rem; }
+  .ticker-tape-inner .up { color: var(--bullish); }
+  .ticker-tape-inner .down { color: var(--bearish); }
+
+  @keyframes scroll-left {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+
+  main { max-width: 1400px; margin: 0 auto; padding: 2rem; }
+
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+  }
+
+  .section-title {
+    font-family: 'Inter', 'Heebo', sans-serif;
+    font-weight: 800;
+    font-size: 1.5rem;
+    letter-spacing: -0.02em;
+  }
+
+  .section-title span { color: var(--accent); }
+
+  .controls { display: flex; gap: 0.75rem; align-items: center; }
+
+  select {
+    font-family: 'Inter', 'Heebo', sans-serif;
+    font-size: 0.7rem;
+    padding: 0.4rem 0.75rem;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  /* Loading */
+  #loading {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(8,12,16,0.9);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  #loading.show { display: flex; }
+
+  .terminal-loader {
+    font-size: 0.85rem;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+  }
+
+  .terminal-cursor {
+    display: inline-block;
+    width: 10px;
+    height: 1.2em;
+    background: var(--accent);
+    margin-left: 4px;
+    animation: blink 1s infinite;
+  }
+
+  @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+
+  .progress-bar {
+    width: 300px;
+    height: 2px;
+    background: var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .progress-bar::after {
+    content: '';
+    position: absolute;
+    top: 0; left: -50%;
+    width: 50%;
+    height: 100%;
+    background: var(--accent);
+    animation: progress 1.5s ease-in-out infinite;
+  }
+
+  @keyframes progress { to { left: 100%; } }
+
+  /* Stock grid */
+  .stock-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .stock-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+    animation: fadeInUp 0.4s ease both;
+  }
+
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .stock-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent);
+  }
+
+  .stock-card.bearish::before { background: var(--bearish); }
+  .stock-card.neutral::before { background: var(--neutral); }
+
+  .card-header {
+    padding: 1.25rem 1.5rem 1rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+
+  .ticker-name h2 {
+    font-family: 'Inter', 'Heebo', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+
+  .ticker-name p {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 0.3rem;
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+
+  .price-block { text-align: right; }
+
+  .price {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.15rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  .price-change {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    margin-top: 0.2rem;
+    letter-spacing: 0;
+  }
+
+  .price-change.up { color: var(--bullish); }
+  .price-change.down { color: var(--bearish); }
+
+  .badge {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    border: 1px solid currentColor;
+    font-weight: 700;
+  }
+
+  .badge.bullish { color: var(--bullish); border-color: var(--bullish); background: rgba(0,255,136,0.08); }
+  .badge.bearish { color: var(--bearish); border-color: var(--bearish); background: rgba(255,71,87,0.08); }
+  .badge.neutral { color: var(--neutral); border-color: var(--neutral); background: rgba(255,211,42,0.08); }
+
+  .card-body { padding: 1.25rem 1.5rem; }
+
+  .summary-text {
+    font-size: 0.9rem;
+    line-height: 1.7;
+    color: #c9d1d9;
+    margin-bottom: 1.25rem;
+  }
+
+  .metrics-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .metric {
+    background: var(--surface2);
+    padding: 0.6rem;
+    border: 1px solid var(--border);
+  }
+
+  .metric-label {
+    font-size: 0.55rem;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 0.25rem;
+  }
+
+  .metric-value {
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .lists-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .mini-list h4 {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.5rem;
+  }
+
+  .mini-list ul { list-style: none; }
+
+  .mini-list li {
+    font-size: 0.83rem;
+    line-height: 1.5;
+    color: #c9d1d9;
+    padding: 0.25rem 0;
+    border-bottom: 1px solid rgba(33,38,45,0.5);
+    display: flex;
+    align-items: flex-start;
+    gap: 0.4rem;
+  }
+
+  .mini-list li::before { content: '›'; flex-shrink: 0; }
+  .mini-list.risks li::before { content: '▼'; color: var(--bearish); font-size: 0.5rem; margin-top: 3px; }
+  .mini-list.opps li::before { content: '▲'; color: var(--bullish); font-size: 0.5rem; margin-top: 3px; }
+
+  .analyst-note {
+    background: var(--surface2);
+    border-left: 2px solid var(--accent2);
+    padding: 0.75rem 1rem;
+    font-size: 0.88rem;
+    font-style: italic;
+    line-height: 1.6;
+    color: #c9d1d9;
+    margin-bottom: 1rem;
+  }
+
+  .card-footer {
+    border-top: 1px solid var(--border);
+    padding: 0.75rem 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .news-toggle {
+    font-size: 0.65rem;
+    color: var(--accent2);
+    cursor: pointer;
+    background: none;
+    border: none;
+    font-family: inherit;
+    letter-spacing: 0.05em;
+  }
+
+  .news-toggle:hover { text-decoration: underline; }
+
+  .news-count { font-size: 0.65rem; color: var(--muted); }
+
+  .news-panel {
+    display: none;
+    border-top: 1px solid var(--border);
+    max-height: 300px;
+    overflow-y: auto;
+  }
+
+  .news-panel.open { display: block; }
+
+  .news-item {
+    padding: 0.75rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+
+  .news-item:hover { background: var(--surface2); }
+
+  .news-item a {
+    color: var(--text);
+    text-decoration: none;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    display: block;
+  }
+
+  .news-item a:hover { color: var(--accent); }
+
+  .news-source {
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-top: 0.2rem;
+  }
+
+  .rec-badge {
+    padding: 0.15rem 0.5rem;
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    border-radius: 0;
+  }
+
+  .rec-strong_buy { background: rgba(0,255,136,0.2); color: var(--bullish); border: 1px solid var(--bullish); }
+  .rec-buy { background: rgba(0,255,136,0.1); color: #66ffb3; border: 1px solid #66ffb3; }
+  .rec-hold { background: rgba(255,211,42,0.1); color: var(--yellow); border: 1px solid var(--yellow); }
+  .rec-sell { background: rgba(255,71,87,0.1); color: #ff8891; border: 1px solid #ff8891; }
+  .rec-strong_sell { background: rgba(255,71,87,0.2); color: var(--bearish); border: 1px solid var(--bearish); }
+
+  /* Empty / error state */
+  .empty-state {
+    text-align: center;
+    padding: 5rem 2rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+    letter-spacing: 0.05em;
+    line-height: 2;
+  }
+
+  .empty-state .big { font-size: 3rem; margin-bottom: 1rem; }
+
+  /* Settings modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(8,12,16,0.9);
+    z-index: 300;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-overlay.show { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    width: 560px;
+    max-width: 95vw;
+    max-height: 85vh;
+    overflow-y: auto;
+  }
+
+  .modal-header {
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'Inter', 'Heebo', sans-serif;
+    font-weight: 800;
+    font-size: 1rem;
+    letter-spacing: 0.02em;
+    position: sticky;
+    top: 0;
+    background: var(--surface);
+  }
+
+  .modal-body { padding: 1.5rem; }
+
+  label {
+    display: block;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.4rem;
+    margin-top: 1rem;
+  }
+
+  input[type=text], input[type=password], input[type=time] {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 0.6rem 0.75rem;
+    font-family: 'Inter', 'Heebo', sans-serif;
+    font-size: 0.8rem;
+    transition: border-color 0.2s;
+  }
+
+  input:focus { outline: none; border-color: var(--accent); }
+
+  /* Stock search picker */
+  .stock-search-wrap {
+    position: relative;
+    margin-bottom: 0.75rem;
+  }
+
+  .stock-search-input-row {
+    display: flex;
+    gap: 0.4rem;
+  }
+
+  .exchange-filter {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 0.6rem 0.5rem;
+    font-family: 'Inter', 'Heebo', sans-serif;
+    font-size: 0.72rem;
+    width: 90px;
+    flex-shrink: 0;
+  }
+
+  .search-results-dropdown {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0; right: 0;
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    border-top: none;
+    max-height: 240px;
+    overflow-y: auto;
+    z-index: 500;
+  }
+
+  .search-results-dropdown.open { display: block; }
+
+  .search-result-item {
+    padding: 0.6rem 0.75rem;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.1s;
+  }
+
+  .search-result-item:hover, .search-result-item.active {
+    background: var(--surface2);
+  }
+
+  .search-result-item:hover .sr-ticker { color: var(--accent); }
+
+  .sr-ticker {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--accent2);
+    letter-spacing: 0.05em;
+    min-width: 70px;
+  }
+
+  .sr-name {
+    font-size: 0.68rem;
+    color: #c9d1d9;
+    flex: 1;
+    padding: 0 0.75rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sr-exchange {
+    font-size: 0.58rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+  }
+
+  .sr-serial {
+    font-size: 0.58rem;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+    padding-right: 0.5rem;
+    opacity: 0.7;
+  }
+
+  .search-hint {
+    font-size: 0.6rem;
+    color: var(--muted);
+    padding: 0.5rem 0.75rem;
+    letter-spacing: 0.05em;
+  }
+
+  /* Selected stocks list */
+  .selected-stocks { margin-top: 0.5rem; }
+
+  .selected-stock-chip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 0.5rem 0.75rem;
+    margin-bottom: 0.35rem;
+    transition: border-color 0.15s;
+  }
+
+  .selected-stock-chip:hover { border-color: var(--muted); }
+
+  .chip-left { display: flex; align-items: center; gap: 0.75rem; }
+
+  .chip-ticker {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--accent2);
+    min-width: 65px;
+    letter-spacing: 0.05em;
+  }
+
+  .chip-name {
+    font-size: 0.7rem;
+    color: #c9d1d9;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 230px;
+  }
+
+  .chip-exchange {
+    font-size: 0.58rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    margin-left: auto;
+    padding-right: 0.75rem;
+  }
+
+  .del-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--red);
+    cursor: pointer;
+    font-size: 0.75rem;
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+
+  .del-btn:hover { border-color: var(--red); background: rgba(255,71,87,0.1); }
+
+  .universe-status {
+    font-size: 0.6rem;
+    color: var(--muted);
+    margin-top: 0.4rem;
+    letter-spacing: 0.05em;
+  }
+
+  .universe-status.ready { color: var(--bullish); }
+  .universe-status.loading { color: var(--yellow); }
+
+  .hebrew-summary {
+    margin-top: 0.75rem;
+    padding: 0.75rem 1rem;
+    background: var(--surface2);
+    border-right: 2px solid var(--accent);
+    font-size: 0.75rem;
+    line-height: 1.7;
+    direction: rtl;
+    text-align: right;
+    color: #c9d1d9;
+    font-style: italic;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <div class="terminal-loader">
+    <span id="loading-msg">FETCHING MARKET DATA</span><span class="terminal-cursor"></span>
+  </div>
+  <div class="progress-bar"></div>
+</div>
+
+<div class="modal-overlay" id="settings-modal">
+  <div class="modal">
+    <div class="modal-header">
+      SETTINGS
+      <button class="btn" onclick="closeSettings()">✕ CLOSE</button>
+    </div>
+    <div class="modal-body">
+      <label>AI Provider Status</label>
+      <div id="api-key-status" style="
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        padding: 0.6rem 0.75rem;
+        font-size: 0.72rem;
+        line-height: 1.8;
+        color: var(--muted);
+      ">Checking...</div>
+      <div style="font-size:0.6rem;color:var(--muted);margin-top:0.35rem;">
+        Set keys in your <code style="color:var(--accent2)">.env</code> file. Priority: Claude → Gemini → Groq → Ollama.<br>
+        <code style="color:var(--accent2)">GEMINI_API_KEY</code> (free at aistudio.google.com) · <code style="color:var(--accent2)">GROQ_API_KEY</code> (free at console.groq.com)
+      </div>
+
+      <label>Daily Report Time (24h)</label>
+      <input type="time" id="report-time-input" value="08:00">
+
+      <label style="margin-top:1.5rem;">Stocks to Track</label>
+
+      <!-- Search picker -->
+      <div class="stock-search-wrap">
+        <div class="stock-search-input-row">
+          <select class="exchange-filter" id="exchange-filter">
+            <option value="">ALL</option>
+            <option value="US">US</option>
+            <option value="TASE">TASE</option>
+          </select>
+          <input type="text" id="stock-search-input"
+            placeholder="Ticker, company name, or serial number..."
+            autocomplete="off"
+            oninput="onStockSearch(this.value)"
+            onkeydown="onSearchKeydown(event)">
+        </div>
+        <div class="search-results-dropdown" id="search-dropdown"></div>
+        <div class="universe-status" id="universe-status">⟳ Loading stock database...</div>
+      </div>
+
+      <!-- Selected stocks -->
+      <div class="selected-stocks" id="selected-stocks"></div>
+
+      <div style="display:flex; gap:0.75rem; margin-top:1.5rem;">
+        <button class="btn primary" onclick="saveSettings()" style="flex:1;">SAVE SETTINGS</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    <span id="logo-text">STOCK INTELLIGENCE</span>
+  </div>
+  <div class="header-right">
+    <div class="date-display" id="clock">--:--:--</div>
+    <button class="btn lang-btn" id="lang-btn" onclick="toggleLanguage()" title="Switch language">EN | עב</button>
+    <button class="btn" onclick="openSettings()" id="btn-settings">⚙ SETTINGS</button>
+    <button class="btn primary" id="refresh-btn" onclick="triggerRefresh()">↻ REFRESH</button>
+  </div>
+</header>
+
+<div class="ticker-tape">
+  <div class="ticker-tape-inner" id="ticker-tape-content">
+    <!-- filled by JS -->
+  </div>
+</div>
+
+<main>
+  <div class="top-bar">
+    <div class="section-title">DAILY <span>BRIEFING</span></div>
+    <div class="controls">
+      <select id="date-select" onchange="loadReport(this.value)">
+        <option>Loading...</option>
+      </select>
+      <span id="status-badge" style="font-size:0.65rem;color:var(--muted);"></span>
+    </div>
+  </div>
+  <div style="margin-bottom:1rem;font-size:0.9rem;color:var(--muted);" id="report-meta"></div>
+  <div class="stock-grid" id="stock-grid">
+    <div class="empty-state" style="grid-column:1/-1;">
+      <div class="big">📡</div>
+      No report yet for today.<br>
+      Click <strong>↻ REFRESH</strong> to generate one,<br>
+      or configure your stocks in <strong>⚙ SETTINGS</strong>.
+    </div>
+  </div>
+</main>
+
+<script>
+// ── Language Toggle ────────────────────────────────────────────────
+const TRANSLATIONS = {
+  en: {
+    logo:           'STOCK INTELLIGENCE',
+    settings:       '⚙ SETTINGS',
+    refresh:        '↻ REFRESH',
+    dailyBriefing:  'DAILY BRIEFING',
+    noReport:       'No report yet for today.<br>Click <strong>↻ REFRESH</strong> to generate one,<br>or configure your stocks in <strong>⚙ SETTINGS</strong>.',
+    showArticles:   (n) => `▸ Show ${n} source articles`,
+    hideArticles:   '▾ Hide articles',
+    articles:       (n) => `${n} articles`,
+    modalTitle:     'SETTINGS',
+    close:          '✕ CLOSE',
+    aiStatus:       'AI Provider Status',
+    reportTime:     'Daily Report Time (24h)',
+    stocksLabel:    'Stocks to Track',
+    searchPlaceholder: 'Ticker, company name, or serial number...',
+    save:           'SAVE SETTINGS',
+    sentiment:      { bullish: 'Bullish', bearish: 'Bearish', neutral: 'Neutral' },
+    rec:            { strong_buy:'Strong Buy', buy:'Buy', hold:'Hold', sell:'Sell', strong_sell:'Strong Sell' },
+    keyDev:         'Key Developments',
+    risks:          'Risks',
+    opportunities:  'Opportunities',
+    confidence:     'Confidence',
+    pe:             'P/E Ratio',
+    recommendation: 'Recommendation',
+    via:            'via',
+  },
+  he: {
+    logo:           'מעקב מניות יומי',
+    settings:       '⚙ הגדרות',
+    refresh:        '↻ רענן',
+    dailyBriefing:  'דוח יומי',
+    noReport:       'אין דוח להיום.<br>לחץ <strong>↻ רענן</strong> כדי ליצור דוח,<br>או הגדר מניות בלחיצה על <strong>⚙ הגדרות</strong>.',
+    showArticles:   (n) => `▸ הצג ${n} כתבות`,
+    hideArticles:   '▾ הסתר כתבות',
+    articles:       (n) => `${n} כתבות`,
+    modalTitle:     'הגדרות',
+    close:          '✕ סגור',
+    aiStatus:       'סטטוס ספק AI',
+    reportTime:     'שעת דוח יומי',
+    stocksLabel:    'מניות למעקב',
+    searchPlaceholder: 'חפש לפי טיקר, שם חברה, או מספר סידורי...',
+    save:           'שמור הגדרות',
+    sentiment:      { bullish: 'שורי', bearish: 'דובי', neutral: 'ניטרלי' },
+    rec:            { strong_buy:'קנייה חזקה', buy:'קנייה', hold:'החזקה', sell:'מכירה', strong_sell:'מכירה חזקה' },
+    keyDev:         'isNewies מרכזיות',
+    risks:          'סיכונים',
+    opportunities:  'הזדמנויות',
+    confidence:     'רמת ביטחון',
+    pe:             'מכפיל רווח',
+    recommendation: 'המלצה',
+    via:            'מאת',
+  }
+};
+
+let currentLang = localStorage.getItem('stockLang') || 'en';
+
+function t(key, ...args) {
+  const val = TRANSLATIONS[currentLang][key];
+  return typeof val === 'function' ? val(...args) : val;
+}
+
+function toggleLanguage() {
+  currentLang = currentLang === 'en' ? 'he' : 'en';
+  localStorage.setItem('stockLang', currentLang);
+  applyLanguage();
+  // Re-render current report if loaded
+  if (currentReportData) renderReport(currentReportData);
+}
+
+function applyLanguage() {
+  const isHe = currentLang === 'he';
+  document.documentElement.lang = currentLang;
+  document.body.classList.toggle('rtl', isHe);
+  document.getElementById('logo-text').textContent = t('logo');
+  document.getElementById('btn-settings').textContent = t('settings');
+  document.getElementById('refresh-btn').textContent = t('refresh');
+  document.getElementById('lang-btn').textContent = isHe ? 'EN | עב' : 'EN | עב';
+  document.getElementById('lang-btn').style.color = isHe ? 'var(--accent2)' : '';
+  document.getElementById('lang-btn').style.borderColor = isHe ? 'var(--accent2)' : '';
+
+  // Section title
+  const st = document.querySelector('.section-title');
+  if (st) st.innerHTML = isHe ? `<span>${t('dailyBriefing')}</span>` : `DAILY <span>BRIEFING</span>`;
+
+  // Empty state
+  const es = document.querySelector('.empty-state');
+  if (es && es.querySelector('.big')) {
+    const big = es.querySelector('.big').outerHTML;
+    es.innerHTML = big + t('noReport');
+  }
+}
+
+let currentReportData = null;
+
+// Clock
+function updateClock() {
+  document.getElementById('clock').textContent = new Date().toLocaleTimeString('en-GB');
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// Ticker tape
+function buildTickerTape(stocks) {
+  if (!stocks || !stocks.length) return;
+  const items = stocks.map(s => {
+    const pd = s.price_data || {};
+    const change = pd.change_pct;
+    const priceStr = pd.price ? `${pd.currency || ''} ${pd.price}` : '—';
+    const changeStr = change != null ? (change >= 0 ? `▲${change}%` : `▼${Math.abs(change)}%`) : '';
+    const cls = change == null ? '' : (change >= 0 ? 'up' : 'down');
+    return `<span class="${cls}">${s.ticker}  ${priceStr}  ${changeStr}</span>`;
+  }).join('');
+  const doubled = items + items; // doubled for infinite loop
+  document.getElementById('ticker-tape-content').innerHTML = doubled;
+}
+
+
+// Load dates and default to today
+async function loadDates() {
+  const res = await fetch('/api/report/dates');
+  const dates = await res.json();
+  const sel = document.getElementById('date-select');
+  if (!dates.length) {
+    sel.innerHTML = '<option>No reports yet</option>';
+    return;
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  let todayIdx = dates.indexOf(today);
+  sel.innerHTML = dates.map((d, i) => `<option value="${d}"${(i===0 || d===today)?' selected':''}>${d}</option>`).join('');
+  loadReport(todayIdx !== -1 ? today : dates[0]);
+}
+
+// Load a report
+async function loadReport(date) {
+  if (!date || date === 'No reports yet') return;
+  showLoading(true);
+  const res = await fetch(`/api/report?date=${date}`);
+  showLoading(false);
+  if (!res.ok) {
+    document.getElementById('stock-grid').innerHTML = `
+      <div class="empty-state" style="grid-column:1/-1;">
+        <div class="big">📭</div>No report found for ${date}.</div>`;
+    document.getElementById('report-meta').textContent = '';
+    return;
+  }
+  const data = await res.json();
+  renderReport(data);
+  // Show when the report was created
+  document.getElementById('report-meta').textContent = data.generated_at ? `Report generated at: ${new Date(data.generated_at).toLocaleString()}` : '';
+}
+
+function sentimentClass(s) {
+  if (!s) return 'neutral';
+  if (s === 'bullish') return 'bullish';
+  if (s === 'bearish') return 'bearish';
+  return 'neutral';
+}
+
+function renderReport(data) {
+  currentReportData = data;
+  buildTickerTape(data.stocks);
+
+  const grid = document.getElementById('stock-grid');
+  if (!data.stocks || !data.stocks.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><div class="big">📭</div>No stocks in report.</div>`;
+    return;
+  }
+
+  grid.innerHTML = data.stocks.map((s, idx) => {
+    const a = s.analysis || {};
+    const pd = s.price_data || {};
+    const sent = sentimentClass(a.sentiment);
+    const changeClass = (pd.change_pct || 0) >= 0 ? 'up' : 'down';
+    const changeSign = (pd.change_pct || 0) >= 0 ? '+' : '';
+    const rec = a.recommendation || 'hold';
+
+    const keyDevs = (a.key_developments || []).slice(0, 3);
+    const risks = (a.risks || []).slice(0, 3);
+    const opps = (a.opportunities || []).slice(0, 3);
+
+    const summaryText = (currentLang === 'he' && a.hebrew_summary)
+      ? a.hebrew_summary : (a.summary || 'No summary available.');
+
+    const articleCount = (s.articles || []).length;
+    const newsHtml = (s.articles || []).slice(0, 10).map(n => `
+      <div class="news-item">
+        <a href="${n.url || '#'}" target="_blank">${n.title || 'No title'}</a>
+        <div class="news-source">${n.source || ''} ${n.published ? '· ' + n.published : ''}</div>
+      </div>`).join('');
+
+    const sentimentLabel = t('sentiment')[a.sentiment] || a.sentiment || 'neutral';
+    const recLabel = t('rec')[rec] || rec;
+
+    return `
+    <div class="stock-card ${sent}" style="animation-delay:${idx * 0.07}s">
+      <div class="card-header">
+        <div class="ticker-name">
+          <h2>${s.ticker}</h2>
+          <p>${s.name} · ${s.exchange}</p>
+        </div>
+        <div class="price-block">
+          ${pd.price ? `<div class="price">${pd.currency || ''} ${pd.price}</div>` : ''}
+          ${pd.change_pct != null ? `<div class="price-change ${changeClass}">${changeSign}${pd.change_pct}%</div>` : ''}
+          <div style="margin-top:0.35rem;"><span class="badge ${sent}">${sentimentLabel}</span></div>
+        </div>
+      </div>
+      <div class="card-body">
+        <p class="summary-text">${summaryText}</p>
+
+        <div class="metrics-row">
+          <div class="metric">
+            <div class="metric-label">${t('recommendation')}</div>
+            <div class="metric-value"><span class="rec-badge rec-${rec}">${recLabel}</span></div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">${t('confidence')}</div>
+            <div class="metric-value">${a.confidence ? a.confidence + '/10' : '—'}</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">${t('pe')}</div>
+            <div class="metric-value">${pd.pe_ratio ? pd.pe_ratio.toFixed(1) : '—'}</div>
+          </div>
+        </div>
+
+        ${keyDevs.length ? `
+        <div style="margin-bottom:1rem;">
+          <div style="font-size:0.75rem;font-weight:600;text-transform:uppercase;color:var(--muted);margin-bottom:0.5rem;">${t('keyDev')}</div>
+          <ul style="list-style:none;">
+            ${keyDevs.map(d => `<li style="font-size:0.88rem;padding:0.3rem 0;border-bottom:1px solid var(--border);display:flex;gap:0.5rem;line-height:1.5;"><span style="color:var(--accent2);flex-shrink:0;">›</span>${d}</li>`).join('')}
+          </ul>
+        </div>` : ''}
+
+        <div class="lists-row">
+          ${risks.length ? `<div class="mini-list risks">
+            <h4>${t('risks')}</h4>
+            <ul>${risks.map(r => `<li>${r}</li>`).join('')}</ul>
+          </div>` : '<div></div>'}
+          ${opps.length ? `<div class="mini-list opps">
+            <h4>${t('opportunities')}</h4>
+            <ul>${opps.map(o => `<li>${o}</li>`).join('')}</ul>
+          </div>` : '<div></div>'}
+        </div>
+
+        ${a.analyst_note ? `<div class="analyst-note">💬 ${a.analyst_note}</div>` : ''}
+      </div>
+      <div class="card-footer">
+        <button class="news-toggle" onclick="toggleNews(${idx})">${t('showArticles', articleCount)}</button>
+        <span style="display:flex;align-items:center;gap:0.5rem;">
+          ${a.ai_provider && a.ai_provider !== 'None' ? `<span style="font-size:0.7rem;color:var(--muted);">${t('via')} ${a.ai_provider}</span>` : ''}
+          <span class="news-count">${t('articles', articleCount)}</span>
+        </span>
+      </div>
+      <div class="news-panel" id="news-${idx}">
+        ${newsHtml || `<div style="padding:1rem;font-size:0.85rem;color:var(--muted);">No articles found.</div>`}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleNews(idx) {
+  const panel = document.getElementById(`news-${idx}`);
+  const btn = panel.previousElementSibling.querySelector('.news-toggle');
+  panel.classList.toggle('open');
+  btn.textContent = panel.classList.contains('open')
+    ? t('hideArticles')
+    : t('showArticles', panel.querySelectorAll('.news-item').length);
+}
+
+// Refresh
+let refreshPolling = null;
+
+async function triggerRefresh() {
+  const btn = document.getElementById('refresh-btn');
+  btn.disabled = true;
+  btn.textContent = '⟳ RUNNING...';
+  showLoading(true);
+
+  // Get initial last_report_time before triggering refresh
+  let initialStatus = await (await fetch('/api/status')).json();
+  let initialLastReportTime = initialStatus.last_report_time;
+
+  await fetch('/api/refresh', { method: 'POST' });
+
+  let pollCount = 0;
+  let reportCreated = false;
+  refreshPolling = setInterval(async () => {
+    pollCount+=5;
+    try {
+      const status = await (await fetch('/api/status')).json();
+      // Wait for last_report_time to change
+      if (status.last_report_time && status.last_report_time !== initialLastReportTime) {
+        clearInterval(refreshPolling);
+        showLoading(false);
+        btn.disabled = false;
+        btn.textContent = '↻ REFRESH';
+        loadReport(status.today);
+        reportCreated = true;
+      } else if (pollCount > 120) { // timeout after ~2 minutes
+        clearInterval(refreshPolling);
+        showLoading(false);
+        btn.disabled = false;
+        btn.textContent = '↻ REFRESH';
+        // Fallback: show last existing report
+        if (initialStatus && initialStatus.report_exists_today && initialStatus.today) {
+          loadReport(initialStatus.today);
+          document.getElementById('report-meta').textContent = 'Showing last existing report. New report creation failed.';
+        } else {
+          document.getElementById('stock-grid').innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><div class="big">❌</div>Report creation timed out or failed.</div>`;
+          document.getElementById('report-meta').textContent = '';
+        }
+      }
+    } catch (e) {
+      console.error('Error polling refresh status:', e);
+      // If error, keep loading until timeout
+    }
+  }, 5000); // poll every 5 seconds for more responsive loading
+}
+
+const loadingMessages = [
+  'FETCHING MARKET DATA',
+  'SCRAPING NEWS SOURCES',
+  'PROCESSING INVESTING.COM',
+  'READING THEMARKER RSS',
+  'ANALYZING WITH CLAUDE AI',
+  'GENERATING INSIGHTS',
+  'BUILDING REPORT'
+];
+
+let msgIdx = 0;
+let msgInterval;
+
+function showLoading(show) {
+  const el = document.getElementById('loading');
+  if (show) {
+    el.classList.add('show');
+    msgIdx = 0;
+    document.getElementById('loading-msg').textContent = loadingMessages[0];
+    msgInterval = setInterval(() => {
+      msgIdx = (msgIdx + 1) % loadingMessages.length;
+      document.getElementById('loading-msg').textContent = loadingMessages[msgIdx];
+    }, 2000);
+  } else {
+    el.classList.remove('show');
+    clearInterval(msgInterval);
+  }
+}
+
+// ─── Stock Search Picker ───────────────────────────────────────────
+let selectedStocks = [];   // array of {ticker, name, serial, exchange, lang}
+let searchResults = [];
+let activeResultIdx = -1;
+let searchDebounce = null;
+
+async function checkUniverseStatus() {
+  try {
+    const res = await fetch('/api/stocks/universe/status');
+    const data = await res.json();
+    const el = document.getElementById('universe-status');
+    if (!el) return;
+    if (data.loaded) {
+      el.className = 'universe-status ready';
+      const taseNote = data.tase_count < 50 ? ' (seed list — TASE live API unavailable)' : '';
+      el.textContent = `✓ ${data.us_count.toLocaleString()} US + ${data.tase_count.toLocaleString()} TASE stocks loaded${taseNote}`;
+    } else {
+      el.className = 'universe-status loading';
+      el.textContent = '⟳ Loading stock database... (first run takes ~10 seconds)';
+      setTimeout(checkUniverseStatus, 3000);
+    }
+  } catch(e) {}
+}
+
+async function onStockSearch(query) {
+  clearTimeout(searchDebounce);
+  const dropdown = document.getElementById('search-dropdown');
+
+  if (!query || query.length < 1) {
+    dropdown.innerHTML = '';
+    dropdown.classList.remove('open');
+    return;
+  }
+
+  searchDebounce = setTimeout(async () => {
+    const exchange = document.getElementById('exchange-filter').value;
+    const url = `/api/stocks/search?q=${encodeURIComponent(query)}&exchange=${exchange}`;
+    try {
+      const res = await fetch(url);
+      searchResults = await res.json();
+      activeResultIdx = -1;
+      renderDropdown(searchResults, query);
+    } catch(e) {
+      dropdown.classList.remove('open');
+    }
+  }, 200);
+}
+
+function renderDropdown(results, query) {
+  const dropdown = document.getElementById('search-dropdown');
+  if (!results.length) {
+    dropdown.innerHTML = '<div class="search-hint">No results found</div>';
+    dropdown.classList.add('open');
+    return;
+  }
+
+  dropdown.innerHTML = results.map((s, i) => `
+    <div class="search-result-item" data-idx="${i}"
+         onmousedown="selectStock(${i})"
+         onmouseover="setActiveResult(${i})">
+      <span class="sr-ticker">${highlight(s.ticker, query)}</span>
+      <span class="sr-name">${highlight(s.name || s.name_en || '', query)}</span>
+      ${s.serial ? `<span class="sr-serial" title="Serial #">${s.serial}</span>` : ''}
+      <span class="sr-exchange">${s.exchange}</span>
+    </div>
+  `).join('');
+
+  dropdown.classList.add('open');
+}
+
+function highlight(text, query) {
+  const idx = text.toLowerCase().indexOf(query.toLowerCase());
+  if (idx === -1) return escHtml(text);
+  return escHtml(text.slice(0, idx))
+    + `<strong style="color:var(--accent)">${escHtml(text.slice(idx, idx + query.length))}</strong>`
+    + escHtml(text.slice(idx + query.length));
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function setActiveResult(idx) {
+  activeResultIdx = idx;
+  document.querySelectorAll('.search-result-item').forEach((el, i) => {
+    el.classList.toggle('active', i === idx);
+  });
+}
+
+function onSearchKeydown(e) {
+  const dropdown = document.getElementById('search-dropdown');
+  if (!dropdown.classList.contains('open')) return;
+
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    setActiveResult(Math.min(activeResultIdx + 1, searchResults.length - 1));
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    setActiveResult(Math.max(activeResultIdx - 1, 0));
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    if (activeResultIdx >= 0) selectStock(activeResultIdx);
+  } else if (e.key === 'Escape') {
+    dropdown.classList.remove('open');
+  }
+}
+
+function selectStock(idx) {
+  const s = searchResults[idx];
+  if (!s) return;
+
+  // Don't add duplicates
+  if (selectedStocks.find(x => x.ticker === s.ticker && x.exchange === s.exchange)) {
+    closeDropdown();
+    return;
+  }
+
+  selectedStocks.push({
+    ticker: s.ticker,
+    name: s.name,
+    serial: s.serial,
+    exchange: s.exchange,
+    lang: s.lang || (s.exchange === 'TASE' ? 'he' : 'en'),
+    country: s.country || (s.exchange === 'TASE' ? 'IL' : 'US'),
+  });
+
+  renderSelectedStocks();
+  closeDropdown();
+  document.getElementById('stock-search-input').value = '';
+}
+
+function closeDropdown() {
+  document.getElementById('search-dropdown').classList.remove('open');
+  searchResults = [];
+  activeResultIdx = -1;
+}
+
+function removeStock(ticker) {
+  selectedStocks = selectedStocks.filter(s => s.ticker !== ticker);
+  renderSelectedStocks();
+}
+
+function renderSelectedStocks() {
+  const container = document.getElementById('selected-stocks');
+  if (!selectedStocks.length) {
+    container.innerHTML = '<div style="font-size:0.65rem;color:var(--muted);padding:0.5rem 0;">No stocks selected yet. Search above to add.</div>';
+    return;
+  }
+  container.innerHTML = selectedStocks.map((s, idx) => {
+    // Show name in Hebrew for TASE, English for US
+    let displayName = s.name;
+    if (s.exchange === 'TASE' && s.name_en) displayName = s.name;
+    if (s.exchange !== 'TASE' && s.name_en) displayName = s.name_en;
+    // Serial number if present
+    return `
+      <div class="selected-stock-chip">
+        <div class="chip-left">
+          <span class="chip-ticker">${s.ticker}</span>
+          <span class="chip-name">${displayName}</span>
+          <span class="sr-serial">${s.serial || ''}</span>
+        </div>
+        <span class="chip-exchange">${s.exchange}</span>
+        <div style="display:flex;gap:0.2rem;align-items:center;">
+          <button class="del-btn" onclick="removeStock('${s.ticker}')">✕</button>
+          <button class="del-btn" style="font-size:0.8em;padding:0 0.4em;" title="Move up" onclick="moveStock(${idx},-1)" ${idx===0?'disabled':''}>▲</button>
+          <button class="del-btn" style="font-size:0.8em;padding:0 0.4em;" title="Move down" onclick="moveStock(${idx},1)" ${idx===selectedStocks.length-1?'disabled':''}>▼</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+}
+
+function moveStock(idx, dir) {
+  const newIdx = idx + dir;
+  if (newIdx < 0 || newIdx >= selectedStocks.length) return;
+  const temp = selectedStocks[idx];
+  selectedStocks[idx] = selectedStocks[newIdx];
+  selectedStocks[newIdx] = temp;
+  renderSelectedStocks();
+}
+
+// Close dropdown when clicking outside
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.stock-search-wrap')) closeDropdown();
+});
+
+// ─── Settings open/close ──────────────────────────────────────────
+let currentConfig = {};
+
+async function openSettings() {
+  const [configRes, providerRes] = await Promise.all([
+    fetch('/api/config'),
+    fetch('/api/providers')
+  ]);
+  currentConfig = await configRes.json();
+  const prov = await providerRes.json();
+
+  const statusEl = document.getElementById('api-key-status');
+  if (statusEl) {
+    const lines = [
+      prov.claude  ? '✓ Claude (Anthropic)'                      : '✗ Claude — no CLAUDE_API_KEY',
+      prov.gemini  ? '✓ Gemini 2.0 Flash (Google — free)'        : '✗ Gemini — no GEMINI_API_KEY  →  aistudio.google.com',
+      prov.groq    ? '✓ Groq Llama 3.3 (free, very fast)'        : '✗ Groq — no GROQ_API_KEY  →  console.groq.com',
+      prov.ollama  ? `✓ Ollama (${prov.ollama_model}) — running` : '✗ Ollama — not running  →  ollama.com',
+    ];
+    const hasAny = prov.claude || prov.gemini || prov.ollama;
+    statusEl.style.color = hasAny ? 'var(--text)' : 'var(--bearish)';
+    statusEl.innerHTML = lines.map(l => {
+      const ok = l.startsWith('✓');
+      return `<div style="color:${ok ? 'var(--bullish)' : 'var(--muted)'}">${l}</div>`;
+    }).join('');
+    if (prov.active_chain?.length) {
+      statusEl.innerHTML += `<div style="color:var(--accent2);margin-top:0.3rem;font-size:0.65rem;">Active chain: ${prov.active_chain.join(' → ')}</div>`;
+    }
+  }
+
+  document.getElementById('report-time-input').value = currentConfig.report_time || '08:00';
+  selectedStocks = (currentConfig.stocks || []).map(s => ({
+    ticker: s.ticker, name: s.name, serial: s.serial, exchange: s.exchange, lang: s.lang || 'en',
+  }));
+  renderSelectedStocks();
+  checkUniverseStatus();
+  document.getElementById('settings-modal').classList.add('show');
+}
+
+function closeSettings() {
+  document.getElementById('settings-modal').classList.remove('show');
+  closeDropdown();
+}
+
+async function saveSettings() {
+  if (!selectedStocks.length) {
+    alert('Please add at least one stock to track.');
+    return;
+  }
+
+  const payload = {
+    stocks: selectedStocks,
+    report_time: document.getElementById('report-time-input').value,
+  };
+
+  await fetch('/api/config', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+
+  closeSettings();
+  alert('Settings saved! Click ↻ REFRESH to generate a new report.');
+}
+
+// Init
+applyLanguage();
+loadDates();
+</script>
+</body>
+</html>

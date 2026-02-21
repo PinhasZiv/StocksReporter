@@ -1,0 +1,71 @@
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+venv/
+
+# Environment
+.env
+
+# VSCode
+.vscode/
+
+# Data
+/data/
+*.json
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Other
+*.sqlite
+*.db
+
+# Node
+node_modules/
+
+# Jupyter
+*.ipynb
+.ipynb_checkpoints/
+
+# Shell
+*.sh~
+
+# Backup
+*.bak
+*.swp
+*.swo
+
+# Ignore report outputs
+report_*.txt
+
+# Ignore test outputs
+test_*.txt
+
+# Ignore temp files
+*.tmp
+*.temp
+
+# Ignore compiled files
+build/
+dist/
+
+# Ignore coverage
+htmlcov/
+.coverage
+coverage.xml
+
+# Ignore cache
+.cache/
+
+# Ignore lock files
+*.lock
+
+# Ignore secrets
+secrets.json
